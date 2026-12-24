@@ -31,7 +31,7 @@ sys.path.insert(0, str(CODE))
 from clipper import kick as kickapi, moments as momentsmod  # noqa: E402
 from clipper.media import video_encoder  # noqa: E402
 
-APP_VERSION = "1.0.0"
+APP_VERSION = "1.0.1"
 DATA = ROOT / "data"
 PROFILES = ROOT / "profiles"
 CONFIG = DATA / "config.json"
