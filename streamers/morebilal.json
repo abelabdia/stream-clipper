@@ -1,0 +1,21 @@
+{
+  "slug": "morebilal",
+  "platform": "kick",
+  "channel_id": 22193724,
+  "language": "ar",
+
+  "clip": {
+    "count": 8,
+    "length_s": 60,
+    "lead_s": 45,
+    "min_gap_s": 120,
+    "layout": "blur"
+  },
+
+  "hype_words": ["hhh", "kkk", "lol", "lmao", "wtf", "omg", "😂", "🤣", "💀", "😭", "w9", "wa3r", "nadi", "khatir", "ههه", "واعر"],
+
+  "permission": {
+    "granted": false,
+    "notes": "Ask on discord.gg/stronghive or DM. Do not publish until granted is true."
+  }
+}

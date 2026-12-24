@@ -1,0 +1,104 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>Stream Clipper</title>
+<link rel="stylesheet" href="/static/style.css">
+<script src="/static/hls.min.js"></script>
+</head>
+<body>
+
+<header class="chrome">
+  <div class="brand">✂ Stream Clipper</div>
+  <nav class="tabs">
+    <button class="tab active" data-tab="find"><span class="n">1</span> Find &amp; Clip</button>
+    <button class="tab" data-tab="layout"><span class="n">2</span> Layout <span class="count" id="clipCount"></span></button>
+    <button class="tab" data-tab="publish"><span class="n">3</span> Publish <span class="count" id="finalCount"></span></button>
+  </nav>
+  <div class="topbtns">
+    <button id="settingsBtn" class="updates">⚙ Settings</button>
+    <button id="updatesBtn" class="updates">⟳ Updates <span id="updBadge" class="badge hidden"></span></button>
+  </div>
+</header>
+
+<!-- ============================================================ 1. FIND & CLIP -->
+<section id="tab-find" class="page active">
+  <div class="addressbar">
+    <div class="platforms" id="platforms">
+      <button data-p="kick" class="pill kick active">Kick</button>
+      <button data-p="twitch" class="pill twitch">Twitch</button>
+      <button data-p="youtube" class="pill youtube">YouTube</button>
+    </div>
+    <input id="search" placeholder="Streamer name (e.g. morebilal) or paste a YouTube video link" autocomplete="off" spellcheck="false">
+    <button id="searchBtn" class="primary">Search</button>
+  </div>
+
+  <div class="split">
+    <aside class="side" id="channelSide">
+      <div class="empty">Type a streamer's name, pick the platform, press Search.</div>
+    </aside>
+
+    <main class="main" id="findMain">
+      <div class="empty big">Pick a past stream on the left, or watch them live.</div>
+    </main>
+  </div>
+</section>
+
+<!-- ============================================================ 2. LAYOUT -->
+<section id="tab-layout" class="page">
+  <div class="split">
+    <aside class="side" id="clipList"></aside>
+    <main class="main" id="layoutMain">
+      <div class="empty big">Clips you create in tab 1 appear here.</div>
+    </main>
+  </div>
+</section>
+
+<!-- ============================================================ 3. PUBLISH -->
+<section id="tab-publish" class="page">
+  <div class="split">
+    <aside class="side" id="finalList"></aside>
+    <main class="main" id="publishMain"></main>
+  </div>
+</section>
+
+<!-- ============================================================ updates dialog -->
+<div id="updDialog" class="modal hidden">
+  <div class="box">
+    <h2>Updates</h2>
+    <div id="updList">Checking…</div>
+    <div class="row end">
+      <button id="updClose">Close</button>
+      <button id="updInstall" class="primary">Download updates</button>
+    </div>
+  </div>
+</div>
+
+<!-- ============================================================ settings dialog -->
+<div id="setDialog" class="modal hidden">
+  <div class="box">
+    <h2>Settings</h2>
+    <b>Where videos are stored</b>
+    <p class="dim small-t">Clips, vertical videos, thumbnails and the live recording buffer (up to 30 minutes, a few GB) all go here. Pick a drive with plenty of free space.</p>
+    <div class="row">
+      <input id="libPath" type="text" style="flex:1" spellcheck="false">
+      <button id="libBrowse">Browse…</button>
+    </div>
+    <div id="libInfo" class="dim small-t" style="margin-top:6px"></div>
+    <label class="row" style="margin-top:10px;gap:8px"><input type="checkbox" id="libMove" checked>
+      Move my existing videos to the new folder</label>
+    <div class="progress hidden" id="libProg"><div></div></div>
+    <div id="libState" class="dim small-t"></div>
+    <div class="row end">
+      <button id="libOpen">Open folder</button>
+      <button id="libDefault">Use default</button>
+      <button id="setClose">Close</button>
+      <button id="libSave" class="primary">Save</button>
+    </div>
+  </div>
+</div>
+
+<div id="toasts"></div>
+<script src="/static/app.js"></script>
+</body>
+</html>

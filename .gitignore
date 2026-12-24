@@ -1,0 +1,18 @@
+# --- private: never upload ---
+# browser profiles with your logged-in social media accounts
+profiles/
+# saved accounts, streamer settings, app settings
+data/
+
+# --- generated / large ---
+.venv/
+__pycache__/
+*.pyc
+build/
+dist/
+library/
+live/
+work/
+*.mp4
+*.ts
+*.part
