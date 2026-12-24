@@ -716,6 +716,7 @@ class LiveRecorder:
     """Records a live stream into 10-second pieces, keeping the last 30 minutes."""
     SEG = 10
     KEEP = 180
+    STALL_S = 40  # restart ffmpeg if no video arrives for this long
 
     def __init__(self, platform, slug, page_url):
         self.platform, self.slug, self.page_url = platform, slug, page_url
@@ -745,8 +746,10 @@ class LiveRecorder:
                 continue
             self.error = ""
             n += 1
-            cmd = ["ffmpeg", "-y", "-v", "error", "-reconnect", "1", "-reconnect_streamed", "1",
-                   "-reconnect_delay_max", "5", "-i", url, "-map", "0:v:0", "-map", "0:a:0?",
+            # No -reconnect options: with HLS live playlists ffmpeg's reconnect makes it re-read
+            # the playlist forever and never write video. If the stream drops, ffmpeg exits and
+            # this loop starts it again with a fresh URL.
+            cmd = ["ffmpeg", "-y", "-v", "error", "-i", url, "-map", "0:v:0", "-map", "0:a:0?",
                    "-c", "copy", "-f", "segment", "-segment_time", str(self.SEG),
                    "-reset_timestamps", "1", str(self.dir / f"r{n:02d}_%05d.ts")]
             with self.lock:
@@ -754,8 +757,18 @@ class LiveRecorder:
                     break
                 self.proc = subprocess.Popen(cmd, stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL,
                                              creationflags=NOWIN)
+            last_write = time.time()
             while self.proc.poll() is None and not self.stop_flag:
                 self._prune()
+                segs = self._segments()
+                if segs:
+                    last_write = max(last_write, segs[-1].stat().st_mtime)
+                if time.time() - last_write > self.STALL_S:
+                    # ffmpeg is running but has written nothing: restart it with a fresh URL.
+                    self.error = "stream stalled, reconnecting…"
+                    self.proc.kill()
+                    self.proc.wait()
+                    break
                 for _ in range(5):
                     if self.stop_flag:
                         break
