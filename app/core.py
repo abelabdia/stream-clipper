@@ -11,7 +11,7 @@ import time
 import uuid
 from datetime import datetime
 from pathlib import Path
-from urllib.parse import quote
+from urllib.parse import quote, urljoin
 
 CODE = Path(__file__).resolve().parent.parent
 FROZEN = getattr(sys, "frozen", False)   # running as the installed program, not from source
@@ -541,13 +541,13 @@ def _hls_section(sess, fmt, start, end, folder, name, progress):
         elif line.startswith("#EXTINF:"):
             dur = float(line[8:].split(",")[0])
         elif line and not line.startswith("#") and dur is not None:
-            pieces.append((t, dur, line))
+            pieces.append((t, dur, urljoin(fmt["url"], line)))
             t += dur
             dur = None
     pick = [p for p in pieces if p[0] + p[1] > start - 1 and p[0] < end + 1]
     if not pick:
         raise RuntimeError("That part of the video wasn't found")
-    urls = ([init] if init else []) + [p[2] for p in pick]
+    urls = ([urljoin(fmt["url"], init)] if init else []) + [p[2] for p in pick]
 
     def get(u):
         for attempt in range(4):
@@ -555,7 +555,7 @@ def _hls_section(sess, fmt, start, end, folder, name, progress):
             if r.status_code == 200:
                 return r.content
             time.sleep(1 + attempt)
-        raise RuntimeError(f"YouTube refused a piece of the video ({r.status_code})")
+        raise RuntimeError(f"The site refused a piece of the video ({r.status_code})")
 
     out = folder / name
     from concurrent.futures import ThreadPoolExecutor
@@ -609,7 +609,23 @@ def make_clip_job(job, src, start, end, info):
             inputs = [(youtube_source(job, src), start)]
     elif src.startswith("http"):
         job["message"] = "finding the 1080p stream"
-        inputs = [(u, start) for u in stream_urls(src, "1080p60/1080p/best[height<=1080]/best")]
+        urls = stream_urls(src, "1080p60/1080p/best[height<=1080]/best")
+        if len(urls) == 1 and ".m3u8" in urls[0]:
+            # Kick/Twitch past streams: ffmpeg's -ss on an HLS playlist only jumps to the start of
+            # the ~12 s piece holding the moment, so clips began up to 12 s early. Fetch just the
+            # pieces around the clip instead and cut at the exact second inside them.
+            tmp = SOURCES / f"part_{cid}"
+            tmp.mkdir(parents=True, exist_ok=True)
+            got = {"n": 0}
+
+            def progress(n):
+                got["n"] += n
+                job["message"] = f"Downloading only your clip: {got['n'] / 2**20:.1f} MB"
+
+            sess = kickapi.requests.Session(impersonate="chrome")
+            inputs = [_hls_section(sess, {"url": urls[0]}, start, end, tmp, "video.ts", progress)]
+        else:
+            inputs = [(u, start) for u in urls]
     else:
         local = (LIB / src.split("/media/", 1)[-1]).resolve()
         if LIB.resolve() not in local.parents:
